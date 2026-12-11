@@ -10,6 +10,8 @@ The prototype defines two small original 200 m road grids connected by Bay Bridg
 
 **Build status:** Unity Play Mode, a compiled Android APK, and an Android run have not yet been verified. The repository does not currently offer a game download or gameplay screenshot.
 
+The on-screen delivery HUD shows the current stop and straight-line distance to it. It switches to Delivered after drop-off and resets when the route is restarted.
+
 ## Unity setup
 
 1. Open `unity/` in Unity 6.0 with the Built-In Render Pipeline. The project records editor version 6000.0.40f1.
