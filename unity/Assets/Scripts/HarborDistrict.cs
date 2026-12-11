@@ -172,9 +172,13 @@ namespace RovaStudio {
                 labelStyle=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp(Screen.height/31,13,26),wordWrap=true};
                 labelStyle.normal.textColor=Color.white;
             }
-            GUI.Box(Control(.025f,.025f,.49f,.25f),"");
+            GUI.Box(Control(.025f,.025f,.51f,.31f),"");
             GUI.Label(Control(.04f,.03f,.45f,.08f),"ROVA Studio",titleStyle);
-            GUI.Label(Control(.04f,.12f,.45f,.14f),DistrictMap.Area(drive.Z).ToUpperInvariant()+"  /  "+hint,labelStyle);
+            GUI.Label(Control(.04f,.12f,.46f,.105f),DistrictMap.Area(drive.Z).ToUpperInvariant()+"  /  "+hint,labelStyle);
+            float distance=mission.DistanceToStop(drive.X,drive.Z);
+            string progress=mission.ProgressLabel;
+            if(distance>=0f) progress+="  |  "+Mathf.RoundToInt(distance)+" m away (straight line)";
+            GUI.Label(Control(.04f,.245f,.46f,.08f),progress,labelStyle);
             GUI.Box(Control(.80f,.025f,.17f,.09f),Mathf.RoundToInt(Mathf.Abs(drive.Speed)*3.6f)+" km/h");
             if(GUI.Button(Control(.80f,.13f,.17f,.09f),"Restart route")) Restart();
             if(Application.isMobilePlatform) {
