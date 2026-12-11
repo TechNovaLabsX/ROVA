@@ -30,7 +30,7 @@ namespace RovaStudio {
         public bool Complete { get { return Stage>=2; } }
         public bool Tick(float x,float z,float speed) {
             if(Complete||Math.Abs(speed)>3) return false;
-            float tx=Stage==0?0:80, tz=40;
+            float tx=0, tz=Stage==0?DistrictMap.PickupZ:DistrictMap.DropoffZ;
             float dx=x-tx,dz=z-tz;
             if(dx*dx+dz*dz>25) return false;
             Stage++;
@@ -39,12 +39,25 @@ namespace RovaStudio {
         public void Reset(){Stage=0;}
     }
     public static class DistrictMap {
-        public static bool CanDrive(float x, float z) {
-            // Road centres every 40 m with 14 m clear carriageways.
-            if(Math.Abs(x)>98||Math.Abs(z)>98) return false;
-            float nearX=(float)Math.Abs(x-Math.Round(x/40.0)*40);
-            float nearZ=(float)Math.Abs(z-Math.Round(z/40.0)*40);
-            return nearX<7 || nearZ<7;
+        public const float RidgeCenterZ=260f;
+        public const float PickupZ=40f;
+        public const float DropoffZ=300f;
+        const float Half=98f, RoadHalf=7f;
+        static bool OnGrid(float x,float localZ) {
+            if (Math.Abs(x)>Half || Math.Abs(localZ)>Half) return false;
+            double nearX=Math.Abs(x-Math.Round(x/40.0)*40);
+            double nearZ=Math.Abs(localZ-Math.Round(localZ/40.0)*40);
+            return nearX<RoadHalf || nearZ<RoadHalf;
+        }
+        public static bool CanDrive(float x,float z) {
+            if (float.IsNaN(x)||float.IsInfinity(x)||float.IsNaN(z)||float.IsInfinity(z)) return false;
+            return OnGrid(x,z) || OnGrid(x,z-RidgeCenterZ) ||
+                   (z>=Half && z<=RidgeCenterZ-Half && Math.Abs(x)<RoadHalf);
+        }
+        public static string Area(float z) {
+            if(z<Half) return "Harbor District";
+            if(z>RidgeCenterZ-Half) return "Ridge Heights";
+            return "Bay Bridge";
         }
     }
 }
