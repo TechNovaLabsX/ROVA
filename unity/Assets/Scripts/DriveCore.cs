@@ -27,7 +27,15 @@ namespace RovaStudio {
     }
     public sealed class Delivery {
         public int Stage { get; private set; }
-        public bool Complete { get { return Stage>=2; } }
+        public const int TotalStops=2;
+        public bool Complete { get { return Stage>=TotalStops; } }
+        public string ProgressLabel { get { return Complete?"Delivered 2/2":Stage==0?"Stop 1/2: pickup":"Stop 2/2: drop-off"; } }
+        public float DistanceToStop(float x,float z) {
+            if(Complete||float.IsNaN(x)||float.IsNaN(z)||float.IsInfinity(x)||float.IsInfinity(z)) return -1;
+            double dz=(double)z-(Stage==0?DistrictMap.PickupZ:DistrictMap.DropoffZ);
+            double distance=Math.Sqrt((double)x*x+dz*dz);
+            return distance<=float.MaxValue?(float)distance:-1;
+        }
         public bool Tick(float x,float z,float speed) {
             if(Complete||Math.Abs(speed)>3) return false;
             float tx=0, tz=Stage==0?DistrictMap.PickupZ:DistrictMap.DropoffZ;
