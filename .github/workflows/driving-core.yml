@@ -2,7 +2,7 @@ name: ROVA driving core
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ridge-preview]
     paths: ['unity/Assets/Scripts/DriveCore.cs', 'qa/**', '.github/workflows/driving-core.yml']
 permissions:
   contents: read
