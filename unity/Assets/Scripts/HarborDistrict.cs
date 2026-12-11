@@ -1,7 +1,7 @@
 using UnityEngine;
 
 namespace RovaStudio {
-    // Build one independent district, leaving map streaming to a later milestone.
+    // Two small districts in the same scene, joined by the Bay Bridge.
     public sealed class HarborDistrict : MonoBehaviour {
         readonly DriveCore drive = new DriveCore(0,-23);
         readonly Delivery mission = new Delivery();
@@ -11,7 +11,6 @@ namespace RovaStudio {
         string hint = "Pick up the parcel at the cyan beacon.";
         bool cutCamera;
         GUIStyle titleStyle, labelStyle;
-        const float Half = 100;
         Material Make(string name, Color color) {
             Shader shader = Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
             var m = new Material(shader);
@@ -41,14 +40,14 @@ namespace RovaStudio {
             BuildDistrict();
             BuildCar();
             BuildCamera();
-            marker=Block("Delivery beacon",new Vector3(0,2,40),new Vector3(.8f,1.8f,.8f),signal,null,PrimitiveType.Cylinder).transform;
+            marker=Block("Delivery beacon",new Vector3(0,2,DistrictMap.PickupZ),new Vector3(.8f,1.8f,.8f),signal,null,PrimitiveType.Cylinder).transform;
             Place();
         }
         void BuildDistrict() {
             var ground=Make("Waterfront fill",new Color(.16f,.23f,.25f));
             var dusk=Make("Dark ocean",new Color(.12f,.30f,.39f));
             var walls = new[]{Make("Oxide brick",new Color(.60f,.35f,.30f)),Make("Poured concrete",new Color(.44f,.52f,.57f)),Make("Salt-white panels",new Color(.70f,.72f,.65f))};
-            Block("Water surround",new Vector3(0,-1.2f,0),new Vector3(720,1,720),dusk);
+            Block("Water surround",new Vector3(0,-1.2f,130),new Vector3(720,1,720),dusk);
             Block("Island terrain",new Vector3(0,-.45f,0),new Vector3(200,.8f,200),ground);
             for(int p=-80;p<=80;p+=40) {
                 Block("North road",new Vector3(p,-.05f,0),new Vector3(14,.1f,200),asphalt);
@@ -68,13 +67,41 @@ namespace RovaStudio {
                 Block("Window wall",new Vector3(x,height*.55f,z-8.03f),new Vector3(12,height*.55f,.1f),glass);
                 Block("Roof detail",new Vector3(x,height+.34f,z),new Vector3(9,.68f,10),walls[material]);
             }
-            Block("Quayside",new Vector3(0,.4f,99),new Vector3(190,.8f,2),concrete);
+            foreach(int direction in new[]{-1,1})
+                Block("Harbor quayside",new Vector3(direction*54,.35f,99),new Vector3(86,.8f,2),concrete);
+            BuildRidgeAndBridge();
             var sun=new GameObject("West harbor daylight").AddComponent<Light>();
             sun.type=LightType.Directional; sun.color=new Color(1,.89f,.75f); sun.intensity=1.14f;
             sun.transform.rotation=Quaternion.Euler(44,-37,0);
             RenderSettings.ambientLight=new Color(.56f,.64f,.71f);
             RenderSettings.fog=true;RenderSettings.fogColor=new Color(.50f,.65f,.73f);RenderSettings.fogMode=FogMode.Linear;
             RenderSettings.fogStartDistance=36;RenderSettings.fogEndDistance=175;
+        }
+        void BuildRidgeAndBridge() {
+            float center=DistrictMap.RidgeCenterZ;
+            var moss=Make("Ridge park",new Color(.25f,.36f,.29f));
+            var clay=Make("Ridge clay",new Color(.52f,.37f,.32f));
+            var cream=Make("Ridge limestone",new Color(.75f,.66f,.51f));
+            var rail=Make("Bay Bridge rails",new Color(.59f,.66f,.71f));
+            Block("Bay Bridge deck",new Vector3(0,-.10f,center*.5f),new Vector3(14,.2f,64),asphalt);
+            foreach(int side in new[]{-1,1})
+                Block("Bay Bridge guardrail",new Vector3(side*7.2f,.34f,center*.5f),new Vector3(.22f,.65f,61),rail);
+            for(int z=108;z<159;z+=8)
+                Block("Bridge center stripe",new Vector3(0,.025f,z),new Vector3(.16f,.02f,3.8f),trim);
+            Block("Ridge terrain",new Vector3(0,-.45f,center),new Vector3(200,.8f,200),moss);
+            for(int i=-80;i<=80;i+=40) {
+                Block("Ridge north road",new Vector3(i,-.05f,center),new Vector3(14,.1f,200),asphalt);
+                Block("Ridge east road",new Vector3(0,-.04f,center+i),new Vector3(200,.1f,14),asphalt);
+            }
+            for(int x=-60;x<=60;x+=40) for(int z=-60;z<=60;z+=40) {
+                if(x>0&&z>0) {
+                    Block("Ridge garden",new Vector3(x,.08f,center+z),new Vector3(24,.16f,23),moss);
+                    continue;
+                }
+                float height=5+((Mathf.Abs(x)+Mathf.Abs(z))%9);
+                Block("Ridge terrace",new Vector3(x,height*.5f,center+z),new Vector3(19,height,15),clay);
+                Block("Ridge terrace roof",new Vector3(x,height+.18f,center+z),new Vector3(20,.36f,16),cream);
+            }
         }
         void BuildCar() {
             car=new GameObject("Parcel coupe").transform;
@@ -123,7 +150,7 @@ namespace RovaStudio {
             Place();
             if(mission.Tick(drive.X,drive.Z,drive.Speed)) {
                 if(mission.Complete){hint="Delivery complete. Keep exploring or restart the route.";marker.gameObject.SetActive(false);}
-                else{hint="Parcel aboard. Drop it at the east quay beacon.";marker.position=new Vector3(80,2,40);}
+                else{hint="Parcel aboard. Cross Bay Bridge to Ridge Heights.";marker.position=new Vector3(0,2,DistrictMap.DropoffZ);}
             }
             if(marker.gameObject.activeSelf) marker.rotation=Quaternion.Euler(0,Time.time*65,0);
         }
@@ -135,7 +162,7 @@ namespace RovaStudio {
             follow.LookAt(car.position+car.forward*3+Vector3.up*.9f);
         }
         void Restart() {
-            drive.Reset(0,-23);mission.Reset();marker.position=new Vector3(0,2,40);marker.gameObject.SetActive(true);
+            drive.Reset(0,-23);mission.Reset();marker.position=new Vector3(0,2,DistrictMap.PickupZ);marker.gameObject.SetActive(true);
             hint="Pick up the parcel at the cyan beacon.";cutCamera=true;Place();
         }
         void OnGUI() {
@@ -147,7 +174,7 @@ namespace RovaStudio {
             }
             GUI.Box(Control(.025f,.025f,.49f,.25f),"");
             GUI.Label(Control(.04f,.03f,.45f,.08f),"ROVA Studio",titleStyle);
-            GUI.Label(Control(.04f,.12f,.45f,.14f),"HARBOR DISTRICT  /  "+hint,labelStyle);
+            GUI.Label(Control(.04f,.12f,.45f,.14f),DistrictMap.Area(drive.Z).ToUpperInvariant()+"  /  "+hint,labelStyle);
             GUI.Box(Control(.80f,.025f,.17f,.09f),Mathf.RoundToInt(Mathf.Abs(drive.Speed)*3.6f)+" km/h");
             if(GUI.Button(Control(.80f,.13f,.17f,.09f),"Restart route")) Restart();
             if(Application.isMobilePlatform) {
