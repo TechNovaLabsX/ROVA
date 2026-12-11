@@ -24,11 +24,19 @@ class DriveCoreSmoke {
   for(int i=0;i<480;i++)trip.Tick(1,0,false,.02f,DistrictMap.CanDrive);
   Check(trip.Z>270&&trip.Z<310,"drive continuously across the bridge into Ridge");
   var mission=new Delivery();
+  Check(mission.ProgressLabel=="Stop 1/2: pickup","initial HUD state");
+  Check(Math.Abs(mission.DistanceToStop(3,36)-5)<.001,"straight-line pickup distance");
+  Check(mission.DistanceToStop(float.NaN,40)==-1,"invalid HUD position");
   Check(!mission.Tick(0,DistrictMap.DropoffZ,0),"route order");
   Check(!mission.Tick(0,40,4),"require low speed");
   Check(mission.Tick(0,40,0)&&mission.Stage==1,"pickup");
+  Check(mission.ProgressLabel=="Stop 2/2: drop-off","drop-off HUD state");
+  Check(Math.Abs(mission.DistanceToStop(0,40)-260)<.001,"drop-off distance from pickup");
   Check(mission.Tick(0,DistrictMap.DropoffZ,0)&&mission.Complete,"delivery");
   Check(!mission.Tick(0,DistrictMap.DropoffZ,0),"complete idempotent");
-  Console.WriteLine("PASS: acceleration, stopping, reversing, map collision, continuity across the bridge, and ordered two-district delivery.");
+  Check(mission.ProgressLabel=="Delivered 2/2"&&mission.DistanceToStop(0,300)==-1,"completion HUD state");
+  mission.Reset();
+  Check(mission.ProgressLabel=="Stop 1/2: pickup","restart HUD state");
+  Console.WriteLine("PASS: acceleration, stopping, reversing, map collision, continuity across the bridge, ordered two-district delivery, and progress and distance states.");
  }
 }
